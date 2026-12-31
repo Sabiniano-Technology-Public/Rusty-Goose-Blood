@@ -1,0 +1,22 @@
+// The nodes of dataflow.yml that aren't in Python any more. Inputs and outputs have the names of the fields.
+app dataflow
+
+record Average { average: float }
+
+/// What the alarm said last.
+record Memory { high: bool }
+
+record Notice {
+    /// Missing if there is nothing to say. Then no message is sent.
+    notice: text?
+    state: Memory
+}
+
+part crunch in goose {
+    average_of(values: [float]) -> Average
+}
+
+part rules in blood {
+    /// `state` is what the last call answered, or nothing at the start.
+    watch(average: float, limit: float, state: Memory?) -> Notice
+}

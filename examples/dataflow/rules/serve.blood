@@ -1,0 +1,51 @@
+// Written by `rgb gen` from app.rgb. Changes here are lost.
+/// Answers one JSON request per line, and keeps nothing between them.
+namespace dataflow_rules.serve
+
+@derive(std.Json)
+struct Head { pub id: i64, pub call: str }
+
+@derive(std.Json)
+struct Refusal { pub id: i64, pub why: str }
+
+@derive(std.Json)
+struct Fingerprint { pub id: i64, pub ok: str }
+
+@derive(std.Json)
+struct WatchRequest { pub ask: dataflow_rules.WatchAsk }
+
+@derive(std.Json)
+struct WatchReply { pub id: i64, pub ok: dataflow_rules.Notice }
+
+priv fn refuse(id: i64, why: str) -> str { std.json.encode(Refusal { id: id, why: why.clone() }) }
+
+pub fn answer(line: str) -> str {
+    let head = std.json.decode<Head>(line) catch { bad => return refuse(0, bad.format()) }
+    match head.call {
+        "contract" => std.json.encode(Fingerprint { id: head.id, ok: "d66965ab48ebe628" }),
+        "watch" => {
+            let request = std.json.decode<WatchRequest>(line) catch { bad => return refuse(head.id, bad.format()) }
+            std.json.encode(WatchReply { id: head.id, ok: dataflow_rules.watch(request.ask) })
+        }
+        _ => refuse(head.id, "There is no such call."),
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let held = std.bytes.Bytes.new()
+    let looked: u64 = 0
+    loop {
+        let end = std.bytes.find_byte(held, looked, held.len(), '\n')
+        if end >= held.len() {
+            looked = held.len()
+            if (std.sys.Stdio.read_in(mut held) ?? 0) == 0 { return 0 }
+            continue
+        }
+        let line = std.text.from_utf8_lossy(held.view_of()[0..end])
+        let rest = held.view_of()[end + 1..].to_vec()
+        held.clear()
+        held.push_bytes(rest)
+        looked = 0
+        if (try std.sys.Stdio.write_out("${answer(line)}\n")) is .Err(_) { return 1 }
+    }
+}

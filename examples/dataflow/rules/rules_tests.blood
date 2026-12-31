@@ -1,0 +1,17 @@
+namespace dataflow_rules
+
+priv fn look(average: f64, high: bool) -> Notice {
+    watch(WatchAsk { average: average, limit: 80.0, state: .Some(Memory { high: high }) })
+}
+
+test "it speaks only when something changes" {
+    assert look(81.0, false).notice == .Some("too high")
+    assert look(81.0, true).notice == .None
+    assert look(80.0, true).notice == .Some("fine again")
+    assert look(80.0, false).notice == .None
+}
+
+test "at the start, all is well" {
+    let first = watch(WatchAsk { average: 81.0, limit: 80.0, state: .None })
+    assert first == Notice { notice: .Some("too high"), state: Memory { high: true } }
+}

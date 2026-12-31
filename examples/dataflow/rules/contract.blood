@@ -1,0 +1,22 @@
+// Written by `rgb gen` from app.rgb. Changes here are lost.
+namespace dataflow_rules
+
+/// What the alarm said last.
+@derive(std.Eq, std.Json)
+pub struct Memory {
+    pub high: bool
+}
+
+@derive(std.Eq, std.Json)
+pub struct Notice {
+    /// Missing if there is nothing to say. Then no message is sent.
+    pub notice: Option<str>
+    pub state: Memory
+}
+
+@derive(std.Eq, std.Json)
+pub struct WatchAsk {
+    pub average: f64
+    pub limit: f64
+    pub state: Option<Memory>
+}
