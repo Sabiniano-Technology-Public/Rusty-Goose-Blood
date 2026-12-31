@@ -28,6 +28,10 @@ export PATH="$root/bin:$root/rust/bin:$PATH"
 rustc --version
 cargo --version
 echo '::endgroup::'
+echo '::group::Archived benchmark checks'
+python3 -IB examples/bench/python/page.py --verify
+python3 -IB examples/bench/python/verify_showcase.py
+echo '::endgroup::'
 echo '::group::Rust checks'
 cargo fmt --all --check
 cargo clippy --locked --workspace --all-targets -- -D warnings

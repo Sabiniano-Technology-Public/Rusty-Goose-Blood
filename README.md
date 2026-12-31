@@ -10,7 +10,7 @@
   [![License Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-276b61)](LICENSE)
   [![Experimental](https://img.shields.io/badge/status-experimental-a30d12)](docs/PRODUCTION.md)
   [![Replay an agent job](https://img.shields.io/badge/agent_demo-replay-215446)](examples/agent)
-  [![Benchmark results](https://img.shields.io/badge/benchmarks-2_runs_of_5-175e88)](docs/PERFORMANCE.md)
+  [![Benchmark results](https://img.shields.io/badge/benchmarks-3_runs_of_5-175e88)](docs/PERFORMANCE.md)
   [![Linux x86-64](https://img.shields.io/badge/tested-Linux_x86--64-46505e)](docs/TRY-IT.md)
 
 </div>
@@ -102,6 +102,10 @@ Python's permissions, outside the worker sandbox.
 |---|---:|---:|---:|---:|
 | Mean and percentiles vs NumPy partition | 3.20 ms | 15.78 ms | 4.94× | 4.93× |
 | Incident scan vs vectorized NumPy | 193 µs | 331 µs | 1.72× | 1.57× |
+
+A [third five-round check](docs/PERFORMANCE.md#showcase-check) on the
+showcase source measured **5.20×** for the report and **1.51×** for the scan.
+Rust finished first in all five rounds for both comparisons.
 
 These results cover two kernels on synthetic inputs. Measure your own
 workload, including data preparation and I/O, before switching.

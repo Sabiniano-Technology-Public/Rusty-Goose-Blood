@@ -6,6 +6,7 @@ the [measurements](../../docs/PERFORMANCE.md).
 | Command | What it checks |
 |---|---|
 | `python3 examples/bench/python/page.py --verify` | Recomputes the first run's tables and both charts using standard Python. |
+| `python3 examples/bench/python/verify_showcase.py` | Recomputes the showcase medians, speedups and win counts from five rounds. |
 | `rgb demo accelerate` | Times Rust functions against NumPy sort, partition and vectorized incident detection. Uses six warm rounds per size and its own seed. |
 | `rgb demo migrate` | Compares seven batches with [Python](python/reference.py) and switches back after a deliberate threshold mismatch. |
 | `rgb bench` | Builds the example and measures five rounds on your machine. |
@@ -33,8 +34,8 @@ The build produces a local extension. This example does not distribute a wheel.
 Running `./run.sh` from this directory also starts the full comparison.
 Use `ROUNDS=1 ./run.sh` for a quick correctness check. The file
 `results/latest.json` holds local measurements with Git identifiers when
-available. The bundled data uses descriptive source labels in place of
-the original Git IDs. Run `python3 python/page.py` to print your own tables.
+available. The original archives use descriptive source labels. The
+showcase check retains the matching Git tree ID. Run `python3 python/page.py` to print your own tables.
 
 Compare Rust to both `numpy_us` (sort) and
 `numpy_partition_us` (same percentile indices without a full sort), and to
