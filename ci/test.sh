@@ -35,7 +35,9 @@ cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace -- --skip the_sandbox_holds
 mapfile -t tests < <(find target/debug/deps -type f -name "part-*" -executable)
 ((${#tests[@]} == 1))
-bash ci/guest.sh "$root/guest" "${tests[0]}"
+sandbox=0
+bash ci/guest.sh "$root/guest" "${tests[0]}" || sandbox=$?
+if ((sandbox)); then echo "::error::The required Landlock test failed ($sandbox)"; fi
 cargo build --locked -p rgb-cli
 export PATH="$PWD/target/debug:$PATH"
 echo '::endgroup::'
@@ -77,4 +79,5 @@ rgb check
 rgb test
 rgb build
 echo '::endgroup::'
-echo 'Verified all three languages and the watch example'
+test "$sandbox" -eq 0
+echo 'Verified the sandbox, all three languages and the watch example'

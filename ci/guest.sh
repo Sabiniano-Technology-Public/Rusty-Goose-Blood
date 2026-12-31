@@ -19,7 +19,7 @@ fs=$work/fs
   for file in ./*.deb; do dpkg-deb -x "$file" "$tools"; done
 )
 grep -qx 'CONFIG_SECURITY_LANDLOCK=y' "$tools"/boot/config-*
-cp "$(find "$tools" -type f -name busybox -print -quit)" "$fs/bin/"
+cp "$(find "$tools" -type f -name busybox -executable -size +500k -print -quit)" "$fs/bin/"
 cp /bin/bash "$fs/bin/bash"
 cp "$testbin" "$fs/part"
 # Only the system runtime for bash and the unmodified Rust test binary.
@@ -47,7 +47,10 @@ else
 fi
 /bin/busybox poweroff -f
 INIT
-chmod 755 "$fs/init"
+chmod 755 "$fs/init" "$fs/bin/busybox" "$fs/bin/bash" "$fs/part"
+"$fs/bin/busybox" sh -n "$fs/init"
+grep '^CONFIG_BINFMT_SCRIPT=' "$tools"/boot/config-*
+ls -l "$fs/bin" "$fs/init" "$fs/part"
 (
   cd "$fs"
   find . -print0 | "$tools/usr/bin/cpio" --null --create --owner 0:0 --format=newc | gzip -1 > "$work/initrd"
@@ -58,5 +61,5 @@ timeout 120 "$tools/usr/bin/qemu-system-x86_64" -no-user-config -nodefaults \
   -accel tcg -cpu max -m 384 -smp 1 -display none -serial stdio -nic none -no-reboot \
   -L "$tools/usr/share/qemu" -bios "$tools/usr/share/seabios/bios-256k.bin" \
   -kernel "$tools"/boot/vmlinuz-* -initrd "$work/initrd" \
-  -append 'console=ttyS0 rdinit=/init quiet panic=1 lsm=landlock' | tee "$work/serial"
+  -append 'console=ttyS0 rdinit=/bin/busybox quiet panic=1 lsm=landlock -- sh /init' | tee "$work/serial"
 grep -q '^LANDLOCK_TEST_PASSED' "$work/serial"
