@@ -79,7 +79,7 @@
 !/ci/test.sh
 !/cli/Cargo.toml
 !/cli/src/app.rs
-!/cli/src/contract.rs
+!/cli/src/demo.rs
 !/cli/src/dev.rs
 !/cli/src/gen/blood.rs
 !/cli/src/gen/goose.rs

@@ -1,6 +1,6 @@
 //! A part in Blood: the types, and the loop that answers.
 use super::*;
-use crate::contract::Part;
+use rgb_contract::Part;
 
 /// The package's name and namespace. The app's name keeps it apart from Blood's own packages.
 pub fn package_name(c: &Contract, p: &Part) -> String {

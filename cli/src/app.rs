@@ -1,14 +1,13 @@
 //! What `rgb` does with an app.
 use crate::{
-    contract::{Contract, Language, Part},
     r#gen,
     tools::{self, Result},
 };
+use rgb_contract::{Contract, Language, Part};
 use std::{
     env, fs,
-    io::Write,
     path::{Path, PathBuf},
-    process::{Child, Command, Stdio},
+    process::{Child, Command},
 };
 
 pub struct App {
@@ -16,12 +15,13 @@ pub struct App {
     contract: Contract,
 }
 
-const REPOSITORY: &str = "https://github.com/Sabiniano-Technology-Public/Rusty-Goose-Blood";
+const REPOSITORY: &str = "https://github.com/Sabiniano-Technology-Public/Rusty-goose-blood";
 /// The app that `rgb new` writes. `hello` becomes the new app's name.
-const TEMPLATE: [(&str, &str); 9] = [
+const TEMPLATE: [(&str, &str); 10] = [
     ("app.rgb", include_str!("../template/app.rgb")),
     ("Cargo.toml", include_str!("../template/Cargo.toml.txt")),
     ("README.md", include_str!("../template/README.md")),
+    ("AGENTS.md", include_str!("../template/AGENTS.md")),
     (".gitignore", "/build/\n/data/\n/target/\n"),
     ("src/main.rs", include_str!("../template/src/main.rs")),
     ("rules/rules.blood", include_str!("../template/rules/rules.blood")),
@@ -43,7 +43,8 @@ pub fn new(name: &str, runtime: Option<&str>) -> Result<()> {
             let path = fs::canonicalize(path).map_err(|e| format!("{path}: {e}"))?;
             format!("{{ path = {:?} }}", path.to_string_lossy())
         }
-        None => format!("{{ git = {REPOSITORY:?} }}"),
+        // The version that belongs to this command, not whatever is newest.
+        None => format!("{{ git = {REPOSITORY:?}, tag = \"v{}\" }}", env!("CARGO_PKG_VERSION")),
     };
     for (path, text) in TEMPLATE {
         tools::write(&root.join(path), &text.replace("hello", &app).replace("\"RUNTIME\"", &runtime))?;
@@ -209,23 +210,46 @@ impl App {
         let p = self.contract.parts.iter().find(|p| p.name == part).ok_or_else(|| format!("There is no part `{part}`."))?;
         self.generate(true)?;
         self.build_part(p)?;
-        let mut child =
-            Command::new(self.parts().join(part)).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().map_err(|e| e.to_string())?;
-        let line = format!("{{\"id\":1,\"call\":{call:?},\"ask\":{}}}\n", ask.replace('\n', " "));
-        child.stdin.take().ok_or("no pipe")?.write_all(line.as_bytes()).map_err(|e| e.to_string())?;
-        let out = child.wait_with_output().map_err(|e| e.to_string())?;
-        print!("{}", String::from_utf8_lossy(&out.stdout));
-        if out.status.success() { Ok(()) } else { Err(format!("{part} ended with {}.", out.status)) }
+        let ms = env::var("RGB_LIMIT_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(10_000);
+        let client = rusty_goose_blood::Part::at(
+            self.parts().join(part),
+            part,
+            &self.contract.fingerprint(),
+            1,
+            std::time::Duration::from_millis(ms),
+            p.may_read,
+        );
+        println!("{}", client.ask_json(call, ask).map_err(|e| e.to_string())?);
+        Ok(())
     }
 }
 
+/// Checks a ledger, also while an app has it open.
+pub fn ledger(file: &str) -> Result<()> {
+    let found = rusty_goose_blood::verify(file).map_err(|e| e.to_string())?;
+    println!("events     {} to {}", found.first, found.last);
+    println!("checksum   {}", if found.check.is_empty() { "none" } else { &found.check });
+    if found.unchecked > 0 {
+        println!("note       {} lines are from before 0.4 and have no checksum", found.unchecked);
+    }
+    if found.cut_off {
+        println!("note       the last line is cut off, which a crash can do. Opening the ledger removes it");
+    }
+    println!("ok");
+    Ok(())
+}
+
 /// Says which compilers are there, and whether they are the tested ones.
-pub fn doctor() -> Result<()> {
+pub fn doctor(verify: bool) -> Result<()> {
     let mut fine = true;
+    println!("ok       rgb {}, {} {}", env!("CARGO_PKG_VERSION"), env::consts::OS, env::consts::ARCH);
     for (name, found, tested) in [("Blood", tools::blood(), tools::BLOOD), ("Goose", tools::goose(), tools::GOOSE)] {
         match found {
             Ok((path, version)) if version == tested => println!("ok       {name} {version}, {}", path.display()),
-            Ok((path, version)) => println!("untested {name} {version}, {}. Tested with {tested}.", path.display()),
+            Ok((path, version)) => {
+                println!("untested {name} {version}, {}. Tested with {tested}.", path.display());
+                fine &= !verify;
+            }
             Err(why) => {
                 fine = false;
                 println!("missing  {why}");
@@ -234,8 +258,10 @@ pub fn doctor() -> Result<()> {
     }
     for (program, arg) in [("cargo", "--version"), ("clang", "--version")] {
         match Command::new(program).arg(arg).output() {
-            Ok(out) => println!("ok       {}", String::from_utf8_lossy(&out.stdout).lines().next().unwrap_or(program)),
-            Err(_) => {
+            Ok(out) if out.status.success() => {
+                println!("ok       {}", String::from_utf8_lossy(&out.stdout).lines().next().unwrap_or(program))
+            }
+            _ => {
                 fine = false;
                 println!("missing  {program}");
             }
@@ -244,16 +270,22 @@ pub fn doctor() -> Result<()> {
     if rusty_goose_blood::sandbox_available() {
         println!("ok       parts run in a sandbox");
     } else {
-        println!("note     parts run without a sandbox here, because that needs Linux 5.13 with Landlock");
+        println!("note     complete sandbox unavailable here (requires Landlock ABI 6 and seccomp)");
+        if verify && env::var_os("RGB_SANDBOX").is_some_and(|s| s == "required") {
+            return Err("Required worker sandbox unavailable.".into());
+        }
     }
-    if fine { Ok(()) } else { Err("Something is missing.".into()) }
+    if fine { Ok(()) } else { Err("Toolchain check failed. Run rgb setup and check compiler overrides.".into()) }
 }
 
 /// Installs the compilers.
-pub fn setup() -> Result<()> {
-    let script = env::temp_dir().join(format!("rgb-setup-{}.sh", std::process::id()));
-    tools::write(&script, tools::SETUP)?;
-    let done = tools::run(Command::new("sh").arg(Path::new(&script)).env("BLOOD_VERSION", tools::BLOOD).env("GOOSE_VERSION", tools::GOOSE));
-    let _ = fs::remove_file(&script);
-    done
+pub fn setup(with_dora: bool) -> Result<()> {
+    let mut command = Command::new("sh");
+    command.args(["-c", tools::SETUP]).env("BLOOD_VERSION", tools::BLOOD).env("GOOSE_VERSION", tools::GOOSE);
+    command.env("DORA_VERSION", tools::DORA).env("DORA_SHA256", tools::DORA_SHA256);
+    command.env_remove("WITH_DORA");
+    if with_dora {
+        command.env("WITH_DORA", "1");
+    }
+    tools::run(&mut command)
 }

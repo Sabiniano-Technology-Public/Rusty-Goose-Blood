@@ -33,10 +33,18 @@ cargo fmt --all --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 # Run this one kernel test unchanged in the guest below.
 cargo test --locked --workspace -- --skip the_sandbox_holds
-mapfile -t tests < <(find target/debug/deps -type f -name "part-*" -executable)
-((${#tests[@]} == 1))
+# Ask Cargo for the executable. Its path varies across Rust releases.
+part_test=$(cargo test --locked -p rusty-goose-blood --test part --no-run --message-format=json |
+  python3 -c 'import json, sys
+paths = [m["executable"] for m in map(json.loads, sys.stdin)
+         if m.get("reason") == "compiler-artifact" and m.get("executable")
+         and m["target"]["name"] == "part" and "test" in m["target"]["kind"]]
+if len(paths) != 1:
+    sys.exit("Expected one part test executable")
+print(paths[0])')
+test -x "$part_test"
 sandbox=0
-bash ci/guest.sh "$root/guest" "${tests[0]}" || sandbox=$?
+bash ci/guest.sh "$root/guest" "$part_test" || sandbox=$?
 if ((sandbox)); then echo "::error::The required Landlock test failed ($sandbox)"; fi
 cargo build --locked -p rgb-cli
 export PATH="$PWD/target/debug:$PATH"
@@ -69,7 +77,7 @@ RGB_GOOSE=$(find "$root/goose" -type f -name goose -print -quit)
 export RGB_GOOSE RGB_BLOOD="$root/blood/blood"
 "$RGB_GOOSE" version | grep -F 'goose v2026.8 '
 "$RGB_BLOOD" --version | grep -F 'blood 0.0.28'
-rgb doctor
+rgb verify
 echo '::endgroup::'
 echo '::group::Cross-language tests'
 cargo test --locked --workspace -- --ignored
