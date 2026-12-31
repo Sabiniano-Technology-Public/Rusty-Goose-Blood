@@ -56,6 +56,8 @@
 /examples/bench/crunch/*
 !/examples/bench/logs/
 /examples/bench/logs/*
+!/examples/bench/native/
+/examples/bench/native/*
 !/examples/bench/python/
 /examples/bench/python/*
 !/examples/bench/rules/
@@ -82,6 +84,8 @@
 /cli/tests/all_types/reader/*
 !/cli/tests/all_types/src/
 /cli/tests/all_types/src/*
+!/examples/bench/native/src/
+/examples/bench/native/src/*
 !/.github/workflows/verify.yml
 !/.gitignore
 !/CONTRIBUTING.md
@@ -150,11 +154,17 @@
 !/examples/bench/Cargo.lock
 !/examples/bench/Cargo.toml
 !/examples/bench/app.rgb
+!/examples/bench/build-native.sh
 !/examples/bench/crunch/crunch.goose
 !/examples/bench/crunch/tests.goose
 !/examples/bench/logs/logs.goose
 !/examples/bench/logs/tests.goose
+!/examples/bench/native/Cargo.lock
+!/examples/bench/native/Cargo.toml
+!/examples/bench/native/src/lib.rs
+!/examples/bench/python/accelerate.py
 !/examples/bench/python/judge.py
+!/examples/bench/python/test_accelerate.py
 !/examples/bench/rules/package.blood
 !/examples/bench/rules/rules.blood
 !/examples/bench/rules/rules_tests.blood
