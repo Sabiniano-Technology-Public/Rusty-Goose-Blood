@@ -172,6 +172,7 @@
 !/docs/performance/report.svg
 !/docs/performance/results.json
 !/docs/performance/selection-050.json
+!/docs/performance/showcase.json
 !/dora/.gitignore
 !/dora/Cargo.lock
 !/dora/Cargo.toml
@@ -213,6 +214,7 @@
 !/examples/bench/python/reference.py
 !/examples/bench/python/test_accelerate.py
 !/examples/bench/python/test_page.py
+!/examples/bench/python/verify_showcase.py
 !/examples/bench/rules/package.blood
 !/examples/bench/rules/rules.blood
 !/examples/bench/rules/rules_tests.blood

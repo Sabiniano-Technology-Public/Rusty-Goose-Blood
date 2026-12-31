@@ -72,8 +72,8 @@ Across rounds, median Blood latency ranged from 17 to 26 µs. Throughput ranged 
 <!-- /numbers -->
 
 The [five raw rounds](performance/results.json) retain the measurements,
-hardware description, tool versions, interpreters and run order. The archived
-files replace the original Git commit and tree IDs with descriptive
+hardware description, tool versions, interpreters and run order. The four original archives
+replace the original Git commit and tree IDs with descriptive
 `source_label` values. These labels identify the benchmark versions. They
 cannot establish an exact source revision. Fresh runs retain local Git IDs
 when available.
@@ -104,6 +104,30 @@ run, then 5/5 reports and 5/5 scans in the repeat. All ten rounds passed parity.
 Treat speed as a measurement on this host. CPU scheduling, caching, disk
 latency and other load can change the ranking. The [live demo](SHOWCASE.md)
 uses six warm rounds on different synthetic arrays.
+
+## Showcase check
+
+On 31 December 2026 a third five-round run used the same host and a clean
+checkout with the exact file tree of [the 0.5.1 showcase](https://github.com/Sabiniano-Technology-Public/Rusty-Goose-Blood/tree/5270010ce80850bcc07c08a98025634916be5ac8).
+The [five measurements](performance/showcase.json) keep the Git tree ID
+and omit the local commit ID. To compare source contents, run
+`git rev-parse 5270010^{tree}` in a clone with that history. The identifier
+matches the recorded tree. This evidence page was added afterwards.
+
+| One million prebuilt values | Rust median | NumPy median | Speedup | Rust wins |
+|---|---:|---:|---:|---:|
+| Report vs partition | 3.010 ms | 15.657 ms | 5.20× | 5/5 |
+| Incident scan vs vectorized NumPy | 205.9 µs | 311.8 µs | 1.51× | 5/5 |
+
+The speedup for the incident
+scan ranged from 1.51× to 1.72× across these three runs. The extension shares
+Python's permissions. These figures exclude creating the arrays.
+
+Verify the table with standard Python from the checkout root.
+
+```sh
+python3 -B examples/bench/python/verify_showcase.py
+```
 
 ## How to read the comparison
 
