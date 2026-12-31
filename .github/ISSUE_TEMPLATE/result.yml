@@ -1,0 +1,21 @@
+name: How it went
+description: Your numbers, what you built, what was easy and what wasn't
+labels: [feedback]
+body:
+  - type: textarea
+    attributes:
+      label: What did you try?
+    validations: { required: true }
+  - type: textarea
+    attributes:
+      label: What was good, and what got in your way?
+    validations: { required: true }
+  - type: textarea
+    attributes:
+      label: Your numbers, if you ran examples/bench/run.sh
+      description: Share only the measurements you are comfortable disclosing. Review system and revision details first.
+  - type: textarea
+    attributes:
+      label: Which versions and sandbox status does `rgb doctor` report?
+      description: Remove usernames, hostnames, local paths, credentials and sensitive data.
+      render: text
