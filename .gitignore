@@ -125,10 +125,12 @@
 !/examples/watch/src/main.rs
 !/examples/watch/tests/killed.rs
 !/runtime/Cargo.toml
+!/runtime/src/chain.rs
 !/runtime/src/ledger.rs
 !/runtime/src/lib.rs
 !/runtime/src/part.rs
 !/runtime/src/sandbox.rs
 !/runtime/tests/ledger.rs
 !/runtime/tests/part.rs
+!/runtime/tests/storage.rs
 !/rustfmt.toml

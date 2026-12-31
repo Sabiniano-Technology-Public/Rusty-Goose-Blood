@@ -1,9 +1,10 @@
 //! What happened, one JSON line per event. It is the only thing an app has to keep.
+use crate::chain::{Chain, next_seq};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{
     fmt,
     fs::{self, File, OpenOptions, TryLockError},
-    io::{self, BufRead, BufReader, Seek, SeekFrom, Write},
+    io::{self, BufRead, BufReader, Write},
     path::{Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -31,6 +32,14 @@ pub struct Entry<E> {
     pub event: E,
 }
 
+// RawValue can contain formatting whitespace. Escaped newlines in strings are
+// two printable bytes, so removing physical line breaks preserves the payload.
+fn encode(value: &impl Serialize) -> io::Result<Vec<u8>> {
+    let mut bytes = serde_json::to_vec(value)?;
+    bytes.retain(|c| !matches!(c, b'\n' | b'\r'));
+    Ok(bytes)
+}
+
 fn now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
 }
@@ -41,6 +50,12 @@ fn sync_folder(file: &Path) -> io::Result<()> {
         File::open(file.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new(".")))?.sync_all()?;
     }
     Ok(())
+}
+
+#[cfg(unix)]
+fn same_file(a: &fs::Metadata, b: &fs::Metadata) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    (a.dev(), a.ino()) == (b.dev(), b.ino())
 }
 
 /// Writing failed at a point where it is unknown what reached the disk. The app must open the ledger again.
@@ -59,6 +74,9 @@ impl std::error::Error for Broken {}
 #[derive(Serialize, Deserialize)]
 struct Snapshot<S> {
     snapshot: bool,
+    /// The checksum of the last event that it stands for.
+    #[serde(default)]
+    before: String,
     seq: u64,
     at: i64,
     state: S,
@@ -69,15 +87,19 @@ struct Snapshot<S> {
 struct Kind {
     #[serde(default)]
     snapshot: bool,
+    #[serde(default)]
+    before: String,
 }
 
 /// A file of events and the state that follows from them.
 pub struct Ledger<S: State> {
     path: PathBuf,
     file: File,
+    bytes: u64,
     events: u64,
     state: S,
     last: u64,
+    chain: Chain,
     broken: bool,
 }
 
@@ -97,16 +119,14 @@ impl<S: State> Ledger<S> {
         }
         // Another program may have shortened the ledger between opening and locking, and this would be the old file.
         #[cfg(unix)]
-        {
-            use std::os::unix::fs::MetadataExt;
-            if std::fs::metadata(path)?.ino() != file.metadata()?.ino() {
-                return Err(named(io::ErrorKind::WouldBlock, "another program has it open".into()));
-            }
+        if !same_file(&fs::metadata(path)?, &file.metadata()?) {
+            return Err(named(io::ErrorKind::WouldBlock, "another program has it open".into()));
         }
         // Without this, a new file itself could be gone after a power cut.
         sync_folder(path)?;
 
         let (mut state, mut last, mut events, mut whole) = (S::default(), 0, 0, 0);
+        let mut chain = Chain::default();
         let mut reader = BufReader::new(&file);
         let mut line = Vec::new();
         loop {
@@ -122,43 +142,75 @@ impl<S: State> Ledger<S> {
             }
             let first = whole == 0;
             whole += read as u64;
-            let bad = |why: String| named(io::ErrorKind::InvalidData, format!("event {}: {why}", last + 1));
-            if first && serde_json::from_slice::<Kind>(&line).is_ok_and(|k| k.snapshot) {
+            let expected = next_seq(last)?;
+            let bad = |why: String| named(io::ErrorKind::InvalidData, format!("event {}: {why}", expected));
+            line.pop();
+            let snapshot = if first { serde_json::from_slice::<Kind>(&line).ok().filter(|k| k.snapshot) } else { None };
+            if let Some(kind) = &snapshot {
+                chain = Chain::from(kind.before.clone());
+            }
+            chain.follow(&line).map_err(|e| bad(e.into()))?;
+            if snapshot.is_some() {
                 let old: Snapshot<S> =
                     serde_json::from_slice(&line).map_err(|e| named(io::ErrorKind::InvalidData, format!("the snapshot: {e}")))?;
+                next_seq(old.seq)?;
                 (state, last) = (old.state, old.seq);
                 continue;
             }
             let entry: Entry<S::Event> = serde_json::from_slice(&line).map_err(|e| bad(e.to_string()))?;
-            if entry.seq != last + 1 {
-                return Err(bad(format!("expected event {}, found {}", last + 1, entry.seq)));
+            if entry.seq != expected {
+                return Err(bad(format!("expected event {}, found {}", expected, entry.seq)));
             }
             state.apply(&entry);
             last = entry.seq;
             events += 1;
         }
-        Ok(Self { path: path.into(), file, events, state, last, broken: false })
+        Ok(Self { path: path.into(), file, bytes: whole, events, state, last, chain, broken: false })
+    }
+
+    fn checked_metadata(&self) -> io::Result<fs::Metadata> {
+        let current = self.file.metadata()?;
+        if current.len() != self.bytes {
+            return Err(io::Error::other("ledger length changed, reopen it"));
+        }
+        Ok(current)
     }
 
     /// Records an event. When this returns, it is on disk and part of the state.
     ///
-    /// It waits for the disk, which takes a few milliseconds.
+    /// Keep the directory stable while the writer is open. The Unix identity
+    /// check detects a file already replaced but cannot prevent a racing rename.
     pub fn record(&mut self, event: S::Event) -> io::Result<u64> {
+        self.record_with_sync(event, File::sync_data)
+    }
+
+    fn record_with_sync(&mut self, event: S::Event, sync: impl FnOnce(&File) -> io::Result<()>) -> io::Result<u64> {
         if self.broken {
             return Err(io::Error::other(Broken));
         }
-        let entry = Entry { seq: self.last + 1, at: now(), event };
-        let mut line = serde_json::to_vec(&entry)?;
-        line.push(b'\n');
-        let before = self.file.seek(SeekFrom::End(0))?;
-        if let Err(e) = self.file.write_all(&line).and_then(|()| self.file.sync_data()) {
+        let bytes = encode(&Entry { seq: next_seq(self.last)?, at: now(), event })?;
+        // Apply exactly what replay would see. For example, JSON turns a non-finite f64 into null.
+        let entry: Entry<S::Event> = serde_json::from_slice(&bytes)
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, format!("the event can't be read back: {e}")))?;
+        let (line, chain) = self.chain.seal(bytes);
+        let current = self.checked_metadata()?;
+        #[cfg(unix)]
+        if !same_file(&fs::metadata(&self.path)?, &current) {
+            return Err(io::Error::other("ledger path changed"));
+        }
+        let before = current.len();
+        if let Err(e) = self.file.write_all(&line).and_then(|()| sync(&self.file)) {
             // After a failed sync nobody knows what is on disk. Half a line must not stay either.
             self.broken = true;
-            let _ = self.file.set_len(before);
+            if let Err(rollback) = self.file.set_len(before).and_then(|()| self.file.sync_data()) {
+                return Err(io::Error::new(e.kind(), format!("append failed ({e}), rollback uncertain ({rollback})")));
+            }
             return Err(e);
         }
+        self.bytes += line.len() as u64;
         self.state.apply(&entry);
         self.last = entry.seq;
+        self.chain = chain;
         self.events += 1;
         Ok(entry.seq)
     }
@@ -166,9 +218,13 @@ impl<S: State> Ledger<S> {
     /// Puts the state in place of all events so far, so that the app starts quickly again. The numbers go on.
     ///
     /// The old ledger stays beside the new one and is returned: `ledger.until-1200` ends with event 1200. Delete it when
-    /// nobody needs the history any more. If this fails or is interrupted, the ledger is as it was. Without new events
+    /// nobody needs the history any more. On a name collision the backup gets a numeric suffix. Without new events
     /// there is nothing to do, and this returns `None`.
     pub fn shorten(&mut self) -> io::Result<Option<PathBuf>> {
+        self.shorten_with_sync(sync_folder)
+    }
+
+    fn shorten_with_sync(&mut self, sync: impl FnOnce(&Path) -> io::Result<()>) -> io::Result<Option<PathBuf>> {
         if self.broken {
             return Err(io::Error::other(Broken));
         }
@@ -176,38 +232,60 @@ impl<S: State> Ledger<S> {
         if self.events == 0 {
             return Ok(None);
         }
-        let mut line = serde_json::to_vec(&Snapshot { snapshot: true, seq: self.last, at: now(), state: &self.state })?;
+        next_seq(self.last)?;
+        let before = self.chain.last().to_string();
+        let line = encode(&Snapshot { snapshot: true, before, seq: self.last, at: now(), state: &self.state })?;
         // Some values can be written but not read, such as NaN. Better to know that now.
-        serde_json::from_slice::<Snapshot<S>>(&line)
+        let checked = serde_json::from_slice::<Snapshot<S>>(&line)
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, format!("the state can't be read back: {e}")))?;
-        line.push(b'\n');
+        let (line, chain) = self.chain.seal(line);
 
         let beside = |end: String| {
             let mut name = self.path.clone().into_os_string();
             name.push(end);
             PathBuf::from(name)
         };
-        let (fresh, old) = (beside(".new".into()), beside(format!(".until-{}", self.last)));
-        // What an interrupted attempt left behind.
-        for path in [&fresh, &old] {
-            if let Err(e) = fs::remove_file(path)
-                && e.kind() != io::ErrorKind::NotFound
-            {
-                return Err(e);
+        // Interrupted attempts and unrelated neighbours are indistinguishable. Never unlink either.
+        let mut options = OpenOptions::new();
+        options.read(true).append(true).create_new(true);
+        #[cfg(not(unix))]
+        self.checked_metadata()?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+            let original = self.checked_metadata()?;
+            let named = fs::symlink_metadata(&self.path)?;
+            if !same_file(&named, &original) {
+                return Err(io::Error::other("ledger path changed or is a symlink"));
             }
+            options.mode(original.mode() & 0o600);
         }
-        let mut file = OpenOptions::new().read(true).append(true).create_new(true).open(&fresh)?;
-        file.try_lock()?;
-        file.write_all(&line)?;
-        file.sync_all()?;
-        // The old file gets a second name before the new one takes its place, so there is always a whole ledger.
-        fs::hard_link(&self.path, &old)?;
-        fs::rename(&fresh, &self.path)?;
+        let (fresh, mut file) = reserve(|suffix| beside(format!("{suffix}.new")), |path| options.open(path))?;
+        let mut replace = || -> io::Result<PathBuf> {
+            file.try_lock()?;
+            file.write_all(&line)?;
+            file.sync_all()?;
+            let (old, ()) = reserve(|suffix| beside(format!(".until-{}{suffix}", self.last)), |path| fs::hard_link(&self.path, path))?;
+            fs::rename(&fresh, &self.path)?;
+            Ok(old)
+        };
+        let old = replace().inspect_err(|_| {
+            let _ = fs::remove_file(&fresh);
+        })?;
         self.file = file;
+        self.bytes = line.len() as u64;
+        self.state = checked.state;
+        self.chain = chain;
         self.events = 0;
         // From here on only the new file counts, so a failure means that nobody knows which one is there after a power cut.
-        sync_folder(&self.path).inspect_err(|_| self.broken = true)?;
+        sync(&self.path).inspect_err(|_| self.broken = true)?;
         Ok(Some(old))
+    }
+
+    /// The checksum of the last line. It covers all lines before, too. If it is kept where whoever can change the ledger
+    /// can't reach it, it proves later that the ledger up to here is still the same.
+    pub fn check(&self) -> &str {
+        self.chain.last()
     }
 
     /// How many events are read when the app starts: those since the ledger was shortened last.
@@ -223,5 +301,78 @@ impl<S: State> Ledger<S> {
     /// The number of the last event, or 0.
     pub fn last(&self) -> u64 {
         self.last
+    }
+}
+
+fn reserve<T>(name: impl Fn(&str) -> PathBuf, create: impl Fn(&Path) -> io::Result<T>) -> io::Result<(PathBuf, T)> {
+    for i in 0..1024 {
+        let path = if i == 0 { name("") } else { name(&format!(".{i}")) };
+        match create(&path) {
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            result => return result.map(|value| (path, value)),
+        }
+    }
+    Err(io::Error::new(io::ErrorKind::AlreadyExists, "no free ledger name"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(Default, Serialize, Deserialize)]
+    struct Sum(i64);
+
+    impl State for Sum {
+        type Event = i64;
+        fn apply(&mut self, entry: &Entry<i64>) {
+            self.0 += entry.event;
+        }
+    }
+
+    #[test]
+    fn failed_data_sync_after_append_blocks_the_writer_until_reopen() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("ledger");
+        let mut book = Ledger::<Sum>::open(&path).unwrap();
+        book.record(7).unwrap();
+        let before = fs::read(&path).unwrap();
+        let error = book
+            .record_with_sync(9, |file| {
+                assert!(file.metadata()?.len() > before.len() as u64);
+                Err(io::Error::other("injected data sync error"))
+            })
+            .unwrap_err();
+        assert_eq!(error.to_string(), "injected data sync error");
+        assert_eq!((book.last(), book.state().0), (1, 7));
+        assert_eq!(fs::read(&path).unwrap(), before);
+        assert!(book.record(1).unwrap_err().get_ref().unwrap().is::<Broken>());
+        assert!(book.shorten().is_err());
+        drop(book);
+        let mut reopened = Ledger::<Sum>::open(&path).unwrap();
+        assert_eq!(reopened.record(1).unwrap(), 2);
+        assert_eq!(reopened.state().0, 8);
+    }
+
+    #[test]
+    fn failed_folder_sync_after_replacement_keeps_both_versions() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("ledger");
+        let mut book = Ledger::<Sum>::open(&path).unwrap();
+        book.record(7).unwrap();
+        let before = fs::read(&path).unwrap();
+        let error = book
+            .shorten_with_sync(|p| {
+                assert_ne!(fs::read(p)?, before);
+                Err(io::Error::other("injected directory sync error"))
+            })
+            .unwrap_err();
+        assert_eq!(error.to_string(), "injected directory sync error");
+        assert_eq!(fs::read(dir.path().join("ledger.until-1")).unwrap(), before);
+        assert!(book.record(1).is_err());
+        assert!(book.shorten().is_err());
+        drop(book);
+        let mut reopened = Ledger::<Sum>::open(&path).unwrap();
+        assert_eq!((reopened.events(), reopened.last(), reopened.state().0), (0, 1, 7));
+        assert_eq!(reopened.record(1).unwrap(), 2);
     }
 }
