@@ -1,0 +1,27 @@
+/// The rules of `watch`: when an incident begins and when it ends.
+namespace watch_rules
+
+/// One failure can be bad luck.
+const FAILURES: i64 = 3
+/// An incident ends only after this many good readings, so that it doesn't open and close all the time.
+const GOOD: i64 = 5
+/// Fewer readings say nothing about the speed.
+const ENOUGH: i64 = 5
+
+pub fn judge(ask: JudgeAsk) -> Decision {
+    let s = ask.summary
+    let slow = s.count >= ENOUGH && (s.typical_ms ?? 0.0) > ask.slow_ms
+    if ask.incident_open {
+        if s.worked_in_a_row >= GOOD && !slow {
+            return Decision { step: .Close, why: "It worked ${s.worked_in_a_row} times in a row." }
+        }
+        return Decision { step: .Nothing, why: "" }
+    }
+    if s.failed_in_a_row >= FAILURES {
+        return Decision { step: .Open, why: "It failed ${s.failed_in_a_row} times in a row." }
+    }
+    if slow {
+        return Decision { step: .Open, why: "It usually takes ${s.typical_ms ?? 0.0} ms, and ${ask.slow_ms} ms is the limit." }
+    }
+    Decision { step: .Nothing, why: "" }
+}

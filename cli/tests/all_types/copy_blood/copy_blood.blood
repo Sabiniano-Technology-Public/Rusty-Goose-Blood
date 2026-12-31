@@ -1,0 +1,8 @@
+namespace all_types_copy_blood
+
+pub fn through_blood(ask: ThroughBloodAsk) -> All {
+    if ask.more.len() > 0 && ask.more[0] != ask.more[ask.more.len() - 1] { return ask.more[1].clone() }
+    ask.all.clone()
+}
+
+pub fn ping(ask: PingAsk) -> Nothing { Nothing {} }

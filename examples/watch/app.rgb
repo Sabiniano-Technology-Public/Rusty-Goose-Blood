@@ -1,0 +1,37 @@
+// Watches services: readings come in, and an incident is opened and closed.
+app watch
+
+/// One look at a service.
+record Reading {
+    ms: float
+    failed: bool
+}
+
+/// The last readings of a service in a few numbers.
+record Summary {
+    count: int
+    failures: int
+    /// How many of the newest readings failed, or worked, without a break.
+    failed_in_a_row: int
+    worked_in_a_row: int
+    /// Of those that worked: half were faster than this. Missing if none worked.
+    typical_ms: float?
+}
+
+choice Step { nothing, open, close }
+
+record Decision {
+    step: Step
+    why: text
+}
+
+/// Turns many readings into a summary.
+part crunch in goose {
+    /// The newest reading comes last.
+    summarise(readings: [Reading]) -> Summary
+}
+
+/// Decides when someone should be told.
+part rules in blood {
+    judge(summary: Summary, incident_open: bool, slow_ms: float) -> Decision
+}

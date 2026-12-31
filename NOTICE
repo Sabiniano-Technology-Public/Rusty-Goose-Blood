@@ -1,0 +1,10 @@
+Rusty Goose Blood
+Copyright 2026 Shiy Sabiniano
+
+An independent project, not affiliated with or endorsed by the makers of Rust, Goose or Blood.
+
+Apps are built with these compilers, which are not part of this repository:
+  Blood    https://github.com/anomalyco/blood
+  Goose    https://github.com/aardappel/goose    (Apache License 2.0, its runtime becomes part of Goose programs)
+
+The sandbox uses the landlock library (MIT or Apache License 2.0).

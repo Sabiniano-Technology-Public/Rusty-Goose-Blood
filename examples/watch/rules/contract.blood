@@ -1,0 +1,37 @@
+// Written by `rgb gen` from app.rgb. Changes here are lost.
+namespace watch_rules
+
+@derive(Copy, std.Eq, std.Json)
+pub enum Step {
+    @std.Json(rename: "nothing")
+    Nothing,
+    @std.Json(rename: "open")
+    Open,
+    @std.Json(rename: "close")
+    Close,
+}
+
+/// The last readings of a service in a few numbers.
+@derive(std.Eq, std.Json)
+pub struct Summary {
+    pub count: i64
+    pub failures: i64
+    /// How many of the newest readings failed, or worked, without a break.
+    pub failed_in_a_row: i64
+    pub worked_in_a_row: i64
+    /// Of those that worked: half were faster than this. Missing if none worked.
+    pub typical_ms: Option<f64>
+}
+
+@derive(std.Eq, std.Json)
+pub struct Decision {
+    pub step: Step
+    pub why: str
+}
+
+@derive(std.Eq, std.Json)
+pub struct JudgeAsk {
+    pub summary: Summary
+    pub incident_open: bool
+    pub slow_ms: f64
+}

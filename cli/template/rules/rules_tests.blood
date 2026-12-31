@@ -1,0 +1,11 @@
+namespace hello_rules
+
+priv fn look(highest: Option<f64>) -> Mood {
+    judge(JudgeAsk { summary: Summary { count: 3, average: 10.0, highest: highest }, limit: 50.0 }).mood
+}
+
+test "only what is over the limit is busy" {
+    assert look(.Some(50.1)) == .Busy
+    assert look(.Some(50.0)) == .Calm
+    assert look(.None) == .Calm
+}

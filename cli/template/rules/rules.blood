@@ -1,0 +1,12 @@
+/// The rules of `hello`. They only see what they are given, and only answer.
+namespace hello_rules
+
+pub fn judge(ask: JudgeAsk) -> Opinion {
+    let .Some(highest) = ask.summary.highest else {
+        return Opinion { mood: .Calm, why: "There are no numbers." }
+    }
+    if highest > ask.limit {
+        return Opinion { mood: .Busy, why: "$highest is over the limit of ${ask.limit}." }
+    }
+    Opinion { mood: .Calm, why: "All ${ask.summary.count} are within the limit of ${ask.limit}." }
+}

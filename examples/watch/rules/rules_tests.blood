@@ -1,0 +1,39 @@
+namespace watch_rules
+
+/// A service that works.
+priv fn fine() -> Summary {
+    Summary { count: 20, failures: 0, failed_in_a_row: 0, worked_in_a_row: 20, typical_ms: .Some(80.0) }
+}
+
+priv fn step(summary: Summary, incident_open: bool) -> Step {
+    judge(JudgeAsk { summary: summary.clone(), incident_open: incident_open, slow_ms: 1000.0 }).step
+}
+
+test "a service that works is left alone" {
+    assert step(fine(), false) == .Nothing
+}
+
+test "three failures in a row open an incident, and two don't" {
+    assert step(Summary { failed_in_a_row: 2, worked_in_a_row: 0, ..fine() }, false) == .Nothing
+    assert step(Summary { failed_in_a_row: 3, worked_in_a_row: 0, ..fine() }, false) == .Open
+}
+
+test "an open incident isn't opened again" {
+    assert step(Summary { failed_in_a_row: 9, worked_in_a_row: 0, ..fine() }, true) == .Nothing
+}
+
+test "an incident ends after five good readings" {
+    assert step(Summary { worked_in_a_row: 4, ..fine() }, true) == .Nothing
+    assert step(Summary { worked_in_a_row: 5, ..fine() }, true) == .Close
+}
+
+test "slowness counts once there are enough readings" {
+    let slow = Summary { typical_ms: .Some(1000.1), ..fine() }
+    assert step(slow, false) == .Open
+    assert step(slow, true) == .Nothing
+    assert step(Summary { count: 4, typical_ms: .Some(9000.0), ..fine() }, false) == .Nothing
+}
+
+test "a service that never worked has no speed" {
+    assert step(Summary { count: 2, failures: 2, failed_in_a_row: 2, worked_in_a_row: 0, typical_ms: .None }, false) == .Nothing
+}
