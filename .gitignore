@@ -26,6 +26,8 @@
 /cli/tests/*
 !/contract/src/
 /contract/src/*
+!/docs/performance/
+/docs/performance/*
 !/examples/agent/
 /examples/agent/*
 !/examples/bench/
@@ -137,8 +139,15 @@
 !/contract/Cargo.toml
 !/contract/src/lib.rs
 !/docs/GUIDE.md
+!/docs/PERFORMANCE.md
 !/docs/PRODUCTION.md
 !/docs/SHOWCASE.md
+!/docs/performance/against-python.svg
+!/docs/performance/before-selection.json
+!/docs/performance/repeat.json
+!/docs/performance/report.svg
+!/docs/performance/results.json
+!/docs/performance/selection-050.json
 !/examples/agent/.gitignore
 !/examples/agent/Cargo.lock
 !/examples/agent/Cargo.toml
@@ -154,6 +163,7 @@
 !/examples/bench/.gitignore
 !/examples/bench/Cargo.lock
 !/examples/bench/Cargo.toml
+!/examples/bench/README.md
 !/examples/bench/app.rgb
 !/examples/bench/build-native.sh
 !/examples/bench/crunch/crunch.goose
@@ -166,8 +176,10 @@
 !/examples/bench/python/accelerate.py
 !/examples/bench/python/crunch.py
 !/examples/bench/python/judge.py
+!/examples/bench/python/page.py
 !/examples/bench/python/reference.py
 !/examples/bench/python/test_accelerate.py
+!/examples/bench/python/test_page.py
 !/examples/bench/rules/package.blood
 !/examples/bench/rules/rules.blood
 !/examples/bench/rules/rules_tests.blood
