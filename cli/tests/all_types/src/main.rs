@@ -90,4 +90,25 @@ mod tests {
         let seen = blind.guess(&GuessAsk { path }).await.unwrap().bytes;
         assert_eq!(seen, if rusty_goose_blood::sandbox_available() { -1 } else { there });
     }
+
+    #[tokio::test]
+    async fn long_lists_go_as_bytes_and_in_the_right_order() {
+        let adder = Adder::start().await.unwrap();
+        for n in [0, 1, 15, 16, 17, 2048, 1_000_003] {
+            let ask = AddAsk {
+                a: vec![1.0; n],
+                word: "stop".into(),
+                b: (0..n as i64).map(|x| -x).collect(),
+                c: vec![2.0; 3],
+                words: vec!["\n".into(); 2],
+            };
+            let n = n as i64;
+            assert_eq!(adder.add(&ask).await.unwrap(), Sums { floats: n as f64 + 6000.0, ints: -(n * (n - 1) / 2), words: 2, odd: 0 });
+        }
+        // Bytes that look like the end of a line don't matter, and neither do numbers that JSON doesn't know.
+        let ask = AddAsk { a: vec![f64::NAN, f64::from_bits(0x0a0a_0a0a_0a0a_0a0a)], word: "stop".into(), b: vec![0x0a0a_0a0a_0a0a], c: vec![], words: vec![] };
+        let sums = adder.add(&ask).await.unwrap();
+        assert_eq!((sums.odd, sums.ints), (1, 0x0a0a_0a0a_0a0a));
+        adder.add(&AddAsk { word: "stop".into(), ..ask }).await.unwrap();
+    }
 }
