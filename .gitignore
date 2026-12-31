@@ -125,3 +125,4 @@
 !/.github/workflows/verify.yml
 !/ci/test.sh
 !/ci/source.py
+!/ci/guest.sh
