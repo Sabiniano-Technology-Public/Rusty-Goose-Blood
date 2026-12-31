@@ -1,15 +1,16 @@
 [workspace]
-members = ["runtime", "cli"]
-# Apps have their own workspace, as they would outside of this repository.
-exclude = ["examples"]
+members = ["contract", "runtime", "cli"]
+# Apps have their own workspace, as they would outside of this repository. `dora` has one because Dora brings
+# hundreds of libraries and needs a newer Rust, and only those who use it should pay for that.
+exclude = ["examples", "dora"]
 resolver = "3"
 
 [workspace.package]
-version = "0.2.0"
+version = "0.5.1"
 edition = "2024"
 rust-version = "1.89"
 license = "Apache-2.0"
-repository = "https://github.com/Sabiniano-Technology-Public/Rusty-Goose-Blood"
+repository = "https://github.com/Sabiniano-Technology-Public/Rusty-goose-blood"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
