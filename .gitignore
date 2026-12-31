@@ -138,6 +138,7 @@
 !/contract/src/lib.rs
 !/docs/GUIDE.md
 !/docs/PRODUCTION.md
+!/docs/SHOWCASE.md
 !/examples/agent/.gitignore
 !/examples/agent/Cargo.lock
 !/examples/agent/Cargo.toml
@@ -163,12 +164,18 @@
 !/examples/bench/native/Cargo.toml
 !/examples/bench/native/src/lib.rs
 !/examples/bench/python/accelerate.py
+!/examples/bench/python/crunch.py
 !/examples/bench/python/judge.py
+!/examples/bench/python/reference.py
 !/examples/bench/python/test_accelerate.py
 !/examples/bench/rules/package.blood
 !/examples/bench/rules/rules.blood
 !/examples/bench/rules/rules_tests.blood
+!/examples/bench/run.sh
 !/examples/bench/src/main.rs
+!/examples/bench/src/migrate.rs
+!/examples/demo.sh
+!/examples/showcase.sh
 !/examples/watch/.gitignore
 !/examples/watch/Cargo.lock
 !/examples/watch/Cargo.toml
