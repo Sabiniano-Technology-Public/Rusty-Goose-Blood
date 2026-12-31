@@ -68,3 +68,7 @@ part reader in goose may read files { size(path: text) -> Size }
 
 /// The same without permission.
 part blind in goose { guess(path: text) -> Size }
+
+record Sums { floats: float, ints: int, words: int, odd: int }
+
+part adder in goose { add(a: [float], word: text, b: [int], c: [float], words: [text]) -> Sums }

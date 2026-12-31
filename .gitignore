@@ -50,6 +50,8 @@
 /examples/watch/src/*
 !/examples/watch/tests/
 /examples/watch/tests/*
+!/cli/tests/all_types/adder/
+/cli/tests/all_types/adder/*
 !/cli/tests/all_types/blind/
 /cli/tests/all_types/blind/*
 !/cli/tests/all_types/copy_blood/
@@ -86,6 +88,7 @@
 !/cli/src/main.rs
 !/cli/src/setup.sh
 !/cli/src/tools.rs
+!/cli/template/AGENTS.md
 !/cli/template/Cargo.toml.txt
 !/cli/template/README.md
 !/cli/template/app.rgb
@@ -95,6 +98,7 @@
 !/cli/template/rules/rules_tests.blood
 !/cli/template/src/main.rs
 !/cli/tests/all_types/Cargo.toml.txt
+!/cli/tests/all_types/adder/adder.goose
 !/cli/tests/all_types/app.rgb
 !/cli/tests/all_types/blind/blind.goose
 !/cli/tests/all_types/copy_blood/copy_blood.blood
@@ -103,7 +107,9 @@
 !/cli/tests/all_types/copy_goose/tests.goose
 !/cli/tests/all_types/reader/reader.goose
 !/cli/tests/all_types/src/main.rs
+!/cli/tests/demo.rs
 !/cli/tests/languages.rs
+!/cli/tests/stable.rs
 !/contract/Cargo.toml
 !/contract/src/lib.rs
 !/docs/GUIDE.md
