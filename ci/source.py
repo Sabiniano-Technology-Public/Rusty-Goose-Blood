@@ -4,6 +4,12 @@ import re
 import subprocess
 import sys
 
+EXECUTABLES = {
+    "examples/bench/python/judge.py",
+    "examples/bench/run.sh",
+    "examples/dataflow/check.sh",
+}
+
 def check():
     entries = subprocess.check_output(["git", "ls-files", "-z", "-s"]).decode().strip("\0").split("\0")
     allowed = {line[2:] for line in Path(".gitignore").read_text().splitlines()
@@ -11,7 +17,8 @@ def check():
     actual = set()
     for item in entries:
         mode, name = item.split("\t", 1)
-        if not mode.startswith("100644 ") or name not in allowed:
+        expected = "100755" if name in EXECUTABLES else "100644"
+        if mode.split()[0] != expected or name not in allowed:
             sys.exit("Unexpected file or mode. Review the source list.")
         actual.add(name)
         if name.endswith(".png"):
