@@ -18,6 +18,8 @@
 /examples/*
 !/runtime/
 /runtime/*
+!/.github/ISSUE_TEMPLATE/
+/.github/ISSUE_TEMPLATE/*
 !/.github/workflows/
 /.github/workflows/*
 !/cli/src/
@@ -102,8 +104,11 @@
 /cli/tests/all_types/src/*
 !/examples/bench/native/src/
 /examples/bench/native/src/*
+!/.github/ISSUE_TEMPLATE/problem.yml
+!/.github/ISSUE_TEMPLATE/result.yml
 !/.github/workflows/verify.yml
 !/.gitignore
+!/CHANGELOG.md
 !/CONTRIBUTING.md
 !/Cargo.lock
 !/Cargo.toml
