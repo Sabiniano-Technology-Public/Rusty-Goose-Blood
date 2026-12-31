@@ -30,6 +30,8 @@
 /contract/src/*
 !/docs/performance/
 /docs/performance/*
+!/dora/src/
+/dora/src/*
 !/examples/agent/
 /examples/agent/*
 !/examples/bench/
@@ -150,7 +152,15 @@
 !/docs/performance/report.svg
 !/docs/performance/results.json
 !/docs/performance/selection-050.json
+!/dora/.gitignore
 !/dora/Cargo.lock
+!/dora/Cargo.toml
+!/dora/prepare.py
+!/dora/src/main.rs
+!/dora/src/node.rs
+!/dora/src/parity.rs
+!/dora/src/shape.rs
+!/dora/test_prepare.py
 !/examples/agent/.gitignore
 !/examples/agent/Cargo.lock
 !/examples/agent/Cargo.toml
