@@ -1,0 +1,13 @@
+namespace bench_rules
+
+priv fn step(value: f64, failures: i64, open: bool) -> Step {
+    judge(JudgeAsk { metric: Metric { value: value, limit: 80.0, failures: failures, incident_open: open } }).step
+}
+
+test "each way out" {
+    assert step(90.0, 0, false) == .Open
+    assert step(10.0, 3, false) == .Open
+    assert step(10.0, 0, false) == .Nothing
+    assert step(10.0, 0, true) == .Close
+    assert step(90.0, 0, true) == .Nothing
+}
