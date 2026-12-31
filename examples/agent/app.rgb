@@ -1,0 +1,8 @@
+app agent
+
+record Summary { total: int, failed: int, blocked: int }
+choice Route { stop, fix, review }
+record Decision { route: Route }
+
+part crunch in goose { summarise(results: [int]) -> Summary }
+part rules in blood { judge(summary: Summary) -> Decision }

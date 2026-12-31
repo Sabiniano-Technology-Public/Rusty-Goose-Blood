@@ -1,0 +1,7 @@
+namespace agent_rules
+
+test "only passing jobs reach review" {
+    assert judge(JudgeAsk { summary: Summary { total: 2, failed: 0, blocked: 0 } }).route == .Review
+    assert judge(JudgeAsk { summary: Summary { total: 2, failed: 1, blocked: 0 } }).route == .Fix
+    assert judge(JudgeAsk { summary: Summary { total: 2, failed: 1, blocked: 1 } }).route == .Stop
+}

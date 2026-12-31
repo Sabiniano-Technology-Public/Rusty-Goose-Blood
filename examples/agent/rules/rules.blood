@@ -1,0 +1,7 @@
+namespace agent_rules
+
+pub fn judge(ask: JudgeAsk) -> Decision {
+    if ask.summary.total == 0 || ask.summary.blocked > 0 { return Decision { route: .Stop } }
+    if ask.summary.failed > 0 { return Decision { route: .Fix } }
+    Decision { route: .Review }
+}
