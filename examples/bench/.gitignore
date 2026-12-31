@@ -1,0 +1,8 @@
+/build/
+/data/
+/results/
+/target/
+# run.sh writes these from app.rgb.
+contract.*
+serve.*
+/native/target/

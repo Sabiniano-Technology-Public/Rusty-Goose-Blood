@@ -1,0 +1,13 @@
+/// The same decision as in python/judge.py.
+namespace bench_rules
+
+pub fn judge(ask: JudgeAsk) -> Decision {
+    let m = ask.metric
+    if m.incident_open {
+        if m.failures == 0 && m.value <= m.limit { return Decision { step: .Close, why: "It works again." } }
+        return Decision { step: .Nothing, why: "" }
+    }
+    if m.failures >= 3 { return Decision { step: .Open, why: "It failed ${m.failures} times." } }
+    if m.value > m.limit { return Decision { step: .Open, why: "${m.value} is over the limit of ${m.limit}." } }
+    Decision { step: .Nothing, why: "" }
+}

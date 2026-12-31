@@ -1,0 +1,7 @@
+/// `caps` is what this package may use of the computer. Rules need nothing but their input and output.
+Package {
+    name: "bench_rules"
+    src: "."
+    entry: "bench_rules.serve.main"
+    caps: [.Stdio]
+}

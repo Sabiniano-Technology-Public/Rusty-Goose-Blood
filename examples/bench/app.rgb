@@ -1,0 +1,28 @@
+// What the benchmark measures. Each call has a twin in python/, which does the same.
+app bench
+
+record Metric { value: float, limit: float, failures: int, incident_open: bool }
+choice Step { nothing, open, close }
+record Decision { step: Step, why: text }
+
+record Report { count: int, mean: float, p50: float, p95: float, p99: float, highest: float }
+
+record Incidents { count: int }
+
+record LogReport { lines: int, errors: int, bytes: int, slowest_ms: int, p95_ms: int }
+
+part rules in blood {
+    judge(metric: Metric) -> Decision
+}
+
+part crunch in goose {
+    /// Sorts, so that it can say which value 95 of 100 are below.
+    report(values: [float]) -> Report
+    /// One opens after three values in a row over the limit, and closes with the first that isn't.
+    incidents(values: [float], limit: float) -> Incidents
+}
+
+part logs in goose may read files {
+    /// Reads lines such as `10.0.0.7 GET /a/42 200 5123 87`: address, method, path, status, bytes, milliseconds.
+    scan(path: text) -> LogReport
+}
