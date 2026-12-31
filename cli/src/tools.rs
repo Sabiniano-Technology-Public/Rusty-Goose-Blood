@@ -8,6 +8,9 @@ use std::{
 /// The versions that this version of the framework was tested with. Both languages still change often.
 pub const BLOOD: &str = "0.0.28";
 pub const GOOSE: &str = "v2026.8";
+pub const DORA: &str = "1.2.0";
+/// Of Dora's archive for Linux on x86-64.
+pub const DORA_SHA256: &str = "ba28decf95f0de9d0d242e1e3630e499afc6b59c1c31f00343b94240a7a60fb6";
 /// Installs exactly these versions.
 pub const SETUP: &str = include_str!("setup.sh");
 
@@ -19,6 +22,9 @@ fn home(rest: &str) -> PathBuf {
 
 fn first_line(program: &Path, arg: &str) -> Option<String> {
     let out = Command::new(program).arg(arg).stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
+    if !out.status.success() {
+        return None;
+    }
     Some(String::from_utf8_lossy(&out.stdout).lines().next()?.to_string())
 }
 

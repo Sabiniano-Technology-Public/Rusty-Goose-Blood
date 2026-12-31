@@ -1,7 +1,7 @@
 //! A part in Goose. What is given is read as views into the request, so that nothing is copied, and lists can be
 //! indexed. Answers own their text and lists, because they are built up: `NewReading` is a `Reading` to be answered.
 use super::*;
-use crate::contract::{Field, Part, Record};
+use rgb_contract::{Field, Part, Record};
 use std::collections::BTreeSet;
 
 fn is_record(c: &Contract, b: &Base) -> bool {
@@ -80,7 +80,8 @@ pub fn contract(c: &Contract, p: &Part) -> String {
     let answers: Vec<&Record> = p.calls.iter().filter_map(|call| c.record(&call.answer)).collect();
     let answered = c.reach(answers.iter().flat_map(|r| r.fields.iter().map(|f| &f.ty)));
 
-    let mut out = format!("{NOTE}import std;\nimport json;\n\nnamespace contract;\n\nlet FINGERPRINT = \"{}\";\n", c.fingerprint());
+    let mut out =
+        format!("{NOTE}import std;\nimport json;\nimport os;\n\nnamespace contract;\n\nlet FINGERPRINT = \"{}\";\n", c.fingerprint());
     for x in c.choices.iter().filter(|x| asked.contains(&x.name) || answered.contains(&x.name)) {
         let values: Vec<String> = x.values.iter().map(|v| pascal(v)).collect();
         out +=
@@ -150,7 +151,10 @@ pub fn contract(c: &Contract, p: &Part) -> String {
         let ty = taken.iter().find(|t| word(t.base()) == *name).map_or(String::new(), |t| given(t.base()));
         out += &format!("    all_{name}: {ty}[>..] = [],\n");
     }
-    out += "}\n\nfn refuse(room: Room&, field: const u8[:], what: const u8[:]) {\n    \
+    out += "    raw_float: f64[>..] = [],\n    raw_int: i64[>..] = [],\n    raw: Block[>..] = [],\n";
+    out += "}\n\n// Numbers that came behind the request, as a part of raw_float or raw_int.\nstruct Block { float: bool, from: i64, to: i64 }\n";
+    out += RAW;
+    out += "\nfn refuse(room: Room&, field: const u8[:], what: const u8[:]) {\n    \
             if room.bad.len == 0 { format(room.bad, field, \" must be \", what); }\n}\n";
     for t in &taken {
         let (name, base) = (taker(t), t.base());
@@ -186,6 +190,16 @@ pub fn contract(c: &Contract, p: &Part) -> String {
                 "\nfn {name}(n: json::Node?, field: const u8[:], room: Room&) -> {}? {{\n    guard n else {{ return null; }}\n    match n.val {{ Null => {{ return null; }}, _ => {{}}, }}\n    let one = {one}(n, field, room);\n    return room.all_{}.push(one);\n}}\n",
                 given(b),
                 word(b)
+            ),
+            Type::List(b @ (Base::Float | Base::Int)) => format!(
+                "\nfn {name}(n: json::Node?, field: const u8[:], room: Room&) -> const {0}[:] {{\n    let from = room.all_{1}.len;\n    var ok = false;\n    if n {{\n        \
+                 let k, sent = json::as_i64(json::member(n, \"raw\"));\n        \
+                 if sent && k >= 0 && k < room.raw.len && room.raw[k].float == {2} {{ return room.raw_{1}[room.raw[k].from..room.raw[k].to]; }}\n        \
+                 match n.val {{ Arr => {{ ok = true; }}, _ => {{}}, }}\n        if ok {{ json::each(n) {{ x => let one = {one}(x, field, room); room.all_{1}.push(one); }}; }}\n    }}\n    \
+                 if !ok {{ refuse(room, field, \"a list\"); }}\n    return room.all_{1}[from..];\n}}\n",
+                given(b),
+                word(b),
+                *b == Base::Float
             ),
             Type::List(b) => format!(
                 "\nfn {name}(n: json::Node?, field: const u8[:], room: Room&) -> const {}[:] {{\n    let from = room.all_{1}.len;\n    var ok = false;\n    if n {{\n        match n.val {{ Arr => {{ ok = true; }}, _ => {{}}, }}\n        if ok {{ json::each(n) {{ x => let one = {one}(x, field, room); room.all_{1}.push(one); }}; }}\n    }}\n    if !ok {{ refuse(room, field, \"a list\"); }}\n    return room.all_{1}[from..];\n}}\n",
@@ -229,6 +243,36 @@ pub fn contract(c: &Contract, p: &Part) -> String {
     }
     out
 }
+
+/// Reads what comes behind a request. It must be read in any case, because the next request follows it.
+const RAW: &str = r#"
+fn read_raw(list: json::Node?, room: Room&) {
+    guard list else { return; }
+    json::each(list) { item =>
+        var float = false;
+        var size = -1;
+        json::each(item) { x =>
+            let kind, named = json::as_string(x);
+            if named { float = kind == "float"; }
+            let n, counted = json::as_i64(x);
+            if counted { size = n; }
+        };
+        var bytes: u8[>..] = [];
+        if size > 0 { read_stdin(bytes, size); }
+        if float {
+            let from = room.raw_float.len;
+            let numbers, ok = from_bytes<f64[>..]>(bytes);
+            if ok { room.raw_float.append(numbers); } else { refuse(room, "the block", "readable"); }
+            room.raw.push(Block { float: true, from: from, to: room.raw_float.len });
+        } else {
+            let from = room.raw_int.len;
+            let numbers, ok = from_bytes<i64[>..]>(bytes);
+            if ok { room.raw_int.append(numbers); } else { refuse(room, "the block", "readable"); }
+            room.raw.push(Block { float: false, from: from, to: room.raw_int.len });
+        }
+    };
+}
+"#;
 
 /// Lists and optional values are taken first, so that their elements lie side by side.
 fn take_record(r: &Record) -> String {
@@ -289,6 +333,7 @@ fn answer(line: const u8[:], out: u8[>..]&) {{
     var room = contract::Room {{ .. }};
     let root, err = json::parse(line, room.doc, room.decoded);
     guard root else {{ refuse(out, 0, err); return; }}
+    contract::read_raw(json::member(root, "raw"), room);
     let id, _ = json::as_i64(json::member(root, "id"));
     let call, _ = json::as_string(json::member(root, "call"));
     let ask = json::member(root, "ask");

@@ -1,6 +1,6 @@
 //! The command `rgb`: writes the code between Rust, Goose and Blood, and builds the app.
 mod app;
-mod contract;
+mod demo;
 mod dev;
 mod r#gen;
 mod tools;
@@ -18,8 +18,12 @@ const HELP: &str = "rgb: apps in Rust, Goose and Blood
   rgb dev [-- <args>]            The same, and again whenever a file changes
   rgb build                      Build the app for release, into build/
   rgb ask <part> <call> <json>   Ask one part
+  rgb ledger <file>              Check that nobody changed a ledger, and print its last checksum
+  rgb demo [name] [--repeat N]   Run all, agent, accelerate or migrate from a trusted checkout
+  rgb bench                      Measure five rounds in the current checkout (ROUNDS overrides)
+  rgb verify                     Check pinned compilers and requested sandbox policy
   rgb doctor                     Look for the compilers
-  rgb setup                      Install the Blood and Goose compilers below your home folder
+  rgb setup [--dora]             Install the Blood and Goose compilers below your home folder, and Dora
 ";
 
 fn main() -> ExitCode {
@@ -46,8 +50,13 @@ fn main() -> ExitCode {
         ["dev"] => dev::dev(&[]),
         ["dev", "--", ..] => dev::dev(&args[2..]),
         ["ask", part, call, json] => App::here().and_then(|a| a.ask(part, call, json)),
-        ["doctor"] => app::doctor(),
-        ["setup"] => app::setup(),
+        ["ledger", file] => app::ledger(file),
+        ["doctor"] => app::doctor(false),
+        ["demo", rest @ ..] => demo::demo(rest),
+        ["bench"] => demo::bench(),
+        ["verify"] => app::doctor(true),
+        ["setup"] => app::setup(false),
+        ["setup", "--dora"] => app::setup(true),
         _ => Err(format!("`rgb {}` isn't a command. `rgb help` lists them.", words.join(" "))),
     };
     match done {

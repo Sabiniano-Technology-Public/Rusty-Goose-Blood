@@ -12,6 +12,7 @@ name = "rgb"
 path = "src/main.rs"
 
 [dependencies]
+rgb-contract = { path = "../contract" }
 rusty-goose-blood = { path = "../runtime" }
 
 [dev-dependencies]

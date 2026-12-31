@@ -3,7 +3,7 @@ pub mod blood;
 pub mod goose;
 pub mod rust;
 
-use crate::contract::{Base, Contract, Language, Type, pascal};
+use rgb_contract::{Base, Contract, Language, Type, pascal};
 use std::path::PathBuf;
 
 /// A file of an app, with its place below the app's folder.
