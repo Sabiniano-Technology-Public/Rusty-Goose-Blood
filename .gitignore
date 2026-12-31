@@ -74,6 +74,8 @@
 /examples/bench/src/*
 !/examples/dataflow/crunch/
 /examples/dataflow/crunch/*
+!/examples/dataflow/python/
+/examples/dataflow/python/*
 !/examples/dataflow/rules/
 /examples/dataflow/rules/*
 !/examples/dataflow/src/
@@ -150,6 +152,7 @@
 !/cli/tests/stable.rs
 !/contract/Cargo.toml
 !/contract/src/lib.rs
+!/docs/DATAFLOW.md
 !/docs/GUIDE.md
 !/docs/PERFORMANCE.md
 !/docs/PRODUCTION.md
@@ -210,11 +213,19 @@
 !/examples/dataflow/.gitignore
 !/examples/dataflow/Cargo.lock
 !/examples/dataflow/Cargo.toml
+!/examples/dataflow/README.md
 !/examples/dataflow/app.rgb
+!/examples/dataflow/before.yml
+!/examples/dataflow/check.sh
 !/examples/dataflow/crunch/contract.goose
 !/examples/dataflow/crunch/crunch.goose
 !/examples/dataflow/crunch/serve.goose
 !/examples/dataflow/crunch/tests.goose
+!/examples/dataflow/dataflow.yml
+!/examples/dataflow/python/alarm.py
+!/examples/dataflow/python/average.py
+!/examples/dataflow/python/printer.py
+!/examples/dataflow/python/sensor.py
 !/examples/dataflow/rules/contract.blood
 !/examples/dataflow/rules/package.blood
 !/examples/dataflow/rules/rules.blood

@@ -1,0 +1,22 @@
+# The dataflow as it was, all in Python.
+nodes:
+  - id: sensor
+    path: python/sensor.py
+    outputs: [values]
+
+  - id: average
+    path: python/average.py
+    inputs:
+      values: { source: sensor/values, queue_size: 1000, queue_policy: backpressure }
+    outputs: [average]
+
+  - id: alarm
+    path: python/alarm.py
+    inputs:
+      average: { source: average/average, queue_size: 1000, queue_policy: backpressure }
+    outputs: [notice]
+
+  - id: printer
+    path: python/printer.py
+    inputs:
+      notice: { source: alarm/notice, queue_size: 1000, queue_policy: backpressure }

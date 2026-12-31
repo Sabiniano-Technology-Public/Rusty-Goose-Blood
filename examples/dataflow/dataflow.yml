@@ -1,0 +1,26 @@
+# The same dataflow, with two of its nodes replaced: one by Goose, one by Blood.
+nodes:
+  - id: sensor
+    path: python/sensor.py
+    outputs: [values]
+
+  - id: average
+    path: rgb-dora
+    args: run crunch.average_of
+    inputs:
+      values: { source: sensor/values, queue_size: 1000, queue_policy: backpressure }
+    outputs: [average]
+
+  - id: alarm
+    path: rgb-dora
+    args: run rules.watch
+    env:
+      ARG_LIMIT: 80
+    inputs:
+      average: { source: average/average, queue_size: 1000, queue_policy: backpressure }
+    outputs: [notice]
+
+  - id: printer
+    path: python/printer.py
+    inputs:
+      notice: { source: alarm/notice, queue_size: 1000, queue_policy: backpressure }
