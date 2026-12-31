@@ -1,0 +1,70 @@
+// Every type in every place, sent through both languages and back.
+app all_types
+
+choice Colour { red, dark_red, a_1 }
+
+/// Only numbers.
+record Point { x: float, y: float }
+
+record Label {
+    text: text
+    /// Optional everything.
+    colour: Colour?
+    at: Point?
+    tags: [text]
+    note: text?
+}
+
+record All {
+    yes: bool
+    count: int
+    ratio: float
+    title: text
+    colour: Colour
+    at: Point
+    label: Label
+    maybe_yes: bool?
+    maybe_count: int?
+    maybe_ratio: float?
+    maybe_title: text?
+    maybe_colour: Colour?
+    maybe_at: Point?
+    maybe_label: Label?
+    flags: [bool]
+    counts: [int]
+    ratios: [float]
+    titles: [text]
+    colours: [Colour]
+    points: [Point]
+    labels: [Label]
+    // Words that mean something in one of the languages, but are allowed.
+    id: int
+    ok: bool
+    in_out: int
+    value: text
+    len: int
+    str: text
+    copy: bool
+    ask: int
+}
+
+record Nothing {}
+
+part copy_blood in blood {
+    through_blood(all: All, more: [All]) -> All
+    /// Without anything.
+    ping() -> Nothing
+}
+
+part copy_goose in goose {
+    through_goose(all: All, more: [All]) -> All
+    pong() -> Nothing
+    crash(value: int) -> Nothing
+}
+
+record Size { bytes: int }
+
+part reader in goose may read files { size(path: text) -> Size }
+
+/// The same without permission.
+part blind in goose { guess(path: text) -> Size }

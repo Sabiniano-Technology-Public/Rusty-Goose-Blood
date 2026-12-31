@@ -1,0 +1,28 @@
+// What the three languages of this app say to each other. After a change, run `rgb gen`.
+app hello
+
+/// How the numbers look.
+choice Mood { calm, busy }
+
+/// Many numbers in a few.
+record Summary {
+    count: int
+    average: float
+    /// Missing if there are no numbers.
+    highest: float?
+}
+
+record Opinion {
+    mood: Mood
+    why: text
+}
+
+/// Works through the data.
+part crunch in goose {
+    summarise(values: [float]) -> Summary
+}
+
+/// Decides what it means.
+part rules in blood {
+    judge(summary: Summary, limit: float) -> Opinion
+}
