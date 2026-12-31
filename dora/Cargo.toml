@@ -1,0 +1,32 @@
+[package]
+name = "rgb-dora"
+description = "Runs Blood and Goose parts as Dora nodes, and proves that a replaced node does the same"
+version = "0.5.1"
+edition = "2024"
+rust-version = "1.95"
+license = "Apache-2.0"
+repository = "https://github.com/Sabiniano-Technology-Public/Rusty-goose-blood"
+
+[dependencies]
+arrow = { version = "59", default-features = false, features = ["ipc", "json"] }
+dora-node-api = { version = "=1.2.0", default-features = false, features = ["arrow-v59"] }
+# These two are Dora's own and may change with any version, so the version is exact.
+dora-message = "=1.2.0"
+dora-recording = "=1.2.0"
+eyre = "0.6"
+rgb-contract = { path = "../contract" }
+rusty-goose-blood = { path = "../runtime" }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+serde_yaml_ng = "0.10"
+tokio = { version = "1", features = ["rt-multi-thread"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[workspace]
+exclude = [".zenoh-transport"]
+
+# Run python3.12 prepare.py before Cargo. Remove when Zenoh replaces
+# lockfree/owned-alloc and updates lz4_flex in a Dora-compatible release.
+[patch.crates-io]
+zenoh-transport = { path = ".zenoh-transport" }
