@@ -1,0 +1,11 @@
+[package]
+name = "rgb-contract"
+description = "Reads app.rgb, the contract between Rust, Goose and Blood"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
