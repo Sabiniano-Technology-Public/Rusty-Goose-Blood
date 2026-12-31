@@ -9,7 +9,7 @@ use axum::{
     routing::{get, post},
 };
 use contract::*;
-use rusty_goose_blood::{Entry, Ledger, State};
+use rusty_goose_blood::{Entry, Ledger, State, Stats};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, VecDeque},
@@ -133,6 +133,20 @@ async fn services(Shared(watch): Shared<Arc<Watch>>) -> Json<BTreeMap<String, Se
     Json(watch.ledger.lock().await.state().0.clone())
 }
 
+/// For monitoring: how the parts are doing, and the last checksum of the ledger, which is worth keeping elsewhere.
+async fn health(Shared(watch): Shared<Arc<Watch>>) -> Json<Health> {
+    let ledger = watch.ledger.lock().await;
+    Json(Health { events: ledger.last(), check: ledger.check().into(), crunch: watch.crunch.stats(), rules: watch.rules.stats() })
+}
+
+#[derive(Serialize)]
+struct Health {
+    events: u64,
+    check: String,
+    crunch: Stats,
+    rules: Stats,
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Failure> {
     let data = PathBuf::from(env::var_os("WATCH_DATA").unwrap_or_else(|| "data".into()));
@@ -156,7 +170,11 @@ async fn main() -> Result<(), Failure> {
     let address = env::var("WATCH_ADDRESS").unwrap_or_else(|_| "127.0.0.1:7878".into());
     let listener = tokio::net::TcpListener::bind(&address).await?;
     say(&format!("listening on {}", listener.local_addr()?));
-    let app = Router::new().route("/readings", post(read)).route("/services", get(services)).with_state(Arc::new(watch));
+    let app = Router::new()
+        .route("/readings", post(read))
+        .route("/services", get(services))
+        .route("/health", get(health))
+        .with_state(Arc::new(watch));
     axum::serve(listener, app).await?;
     Ok(())
 }

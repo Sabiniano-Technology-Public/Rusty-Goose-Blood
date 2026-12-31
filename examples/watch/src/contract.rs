@@ -1,6 +1,6 @@
 // Written by `rgb gen` from app.rgb. Changes here are lost.
 #![allow(dead_code)]
-use rusty_goose_blood::{Part, Trouble};
+use rusty_goose_blood::{Part, Raw, Stats, Trouble};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -57,14 +57,19 @@ pub struct Crunch(Part);
 impl Crunch {
     /// Starts the part, and fails if it was built from another contract.
     pub async fn start() -> Result<Self, Trouble> {
-        let part = Part::new("crunch", "739411ca3fa79347", false);
+        let part = Part::new("crunch", "029b7217c2029681", false);
         part.check().await?;
         Ok(Self(part))
     }
 
+    /// What the part has done so far, for monitoring.
+    pub fn stats(&self) -> Stats {
+        self.0.stats()
+    }
+
     /// The newest reading comes last.
     pub async fn summarise(&self, ask: &SummariseAsk) -> Result<Summary, Trouble> {
-        self.0.ask("summarise", ask).await
+        self.0.ask("summarise", ask, &[]).await
     }
 }
 
@@ -75,12 +80,17 @@ pub struct Rules(Part);
 impl Rules {
     /// Starts the part, and fails if it was built from another contract.
     pub async fn start() -> Result<Self, Trouble> {
-        let part = Part::new("rules", "739411ca3fa79347", false);
+        let part = Part::new("rules", "029b7217c2029681", false);
         part.check().await?;
         Ok(Self(part))
     }
 
+    /// What the part has done so far, for monitoring.
+    pub fn stats(&self) -> Stats {
+        self.0.stats()
+    }
+
     pub async fn judge(&self, ask: &JudgeAsk) -> Result<Decision, Trouble> {
-        self.0.ask("judge", ask).await
+        self.0.ask("judge", ask, &[]).await
     }
 }

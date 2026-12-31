@@ -18,6 +18,7 @@ fn answer(line: const u8[:], out: u8[>..]&) {
     var room = contract::Room { .. };
     let root, err = json::parse(line, room.doc, room.decoded);
     guard root else { refuse(out, 0, err); return; }
+    contract::read_raw(json::member(root, "raw"), room);
     let id, _ = json::as_i64(json::member(root, "id"));
     let call, _ = json::as_string(json::member(root, "call"));
     let ask = json::member(root, "ask");
