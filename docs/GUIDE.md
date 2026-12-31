@@ -109,7 +109,9 @@ fn summarise(ask: const contract::SummariseAsk&, out: contract::SummariseOut&) {
   part crunch in goose may read files { … }
   ```
 
-  Otherwise the sandbox refuses, and `read_file` returns false.
+  With full Landlock enforcement, reads outside the allowed paths fail by default.
+  This grant allows broad reads. See [security limits](../SECURITY.md) and use
+  `RGB_SANDBOX=required` to refuse incomplete enforcement.
 
 `tests.goose` is a program. It fails if an `assert` does.
 
@@ -127,7 +129,8 @@ let price = rules.price(&PriceAsk { order, discount: 0.1 }).await?;
 ```
 
 Clients can be cloned and used from many tasks. Up to 4 programs of each part run side by side, or as many as
-`RGB_WORKERS` says. A call that takes longer than 10 seconds fails, and its program is stopped.
+`RGB_WORKERS` says. A call that takes longer than 10 seconds, or `RGB_LIMIT_MS`, fails, and its program is stopped.
+`rules.stats()` counts calls, failures, starts and time, for monitoring.
 
 | Error | Meaning |
 |---|---|
@@ -156,7 +159,7 @@ ledger.record(5)?;                                      // on disk when this ret
 println!("{}", ledger.state().0);
 ```
 
-To survive being killed at any moment:
+To recover after a process exits:
 
 1. Record what came in, and only then act on it.
 2. Record what was decided. Rules give the same answer to the same question, so an unfinished decision can be made again.
@@ -173,6 +176,10 @@ if ledger.events() > 100_000 { ledger.shorten()?; }
 
 This puts the state in place of the events. The old file stays beside it, for example as `ledger.until-100001`, until you
 delete it. From then on the state is on disk, too, so a field that you add to it later needs `#[serde(default)]`.
+
+Chained checksums help detect accidental damage. They cannot prove that a
+suffix is intact or that a writer has kept the original chain. Check the ledger
+with `rgb ledger data/ledger` and keep a separate [trusted checkpoint](PRODUCTION.md).
 
 `record` waits for the disk. In an async function, wrap it in `tokio::task::block_in_place`.
 
@@ -199,4 +206,4 @@ compilers nor this framework, but a system like the one that you built on. `RGB_
 | `These files don't match app.rgb` | Run `rgb gen` |
 | `it isn't there` when a part starts | Use `rgb run` instead of `cargo run` |
 | `was built from another contract` | Run `rgb build` |
-| Cargo can't fetch `rusty-goose-blood` | Use a local checkout. Start the app with `rgb new <name> --runtime <path>`. |
+| Cargo can't fetch `rusty-goose-blood` | The matching tag may be unavailable. Start the app with `rgb new <name> --runtime <path>`. |
