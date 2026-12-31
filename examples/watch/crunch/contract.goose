@@ -1,10 +1,11 @@
 // Written by `rgb gen` from app.rgb. Changes here are lost.
 import std;
 import json;
+import os;
 
 namespace contract;
 
-let FINGERPRINT = "739411ca3fa79347";
+let FINGERPRINT = "029b7217c2029681";
 
 // --- What is given: views into the request, which are gone after the call.
 
@@ -39,6 +40,39 @@ root struct Room {
     decoded: u8[>..] = [],
     bad: u8[>..] = [],
     all_Reading: Reading[>..] = [],
+    raw_float: f64[>..] = [],
+    raw_int: i64[>..] = [],
+    raw: Block[>..] = [],
+}
+
+// Numbers that came behind the request, as a part of raw_float or raw_int.
+struct Block { float: bool, from: i64, to: i64 }
+
+fn read_raw(list: json::Node?, room: Room&) {
+    guard list else { return; }
+    json::each(list) { item =>
+        var float = false;
+        var size = -1;
+        json::each(item) { x =>
+            let kind, named = json::as_string(x);
+            if named { float = kind == "float"; }
+            let n, counted = json::as_i64(x);
+            if counted { size = n; }
+        };
+        var bytes: u8[>..] = [];
+        if size > 0 { read_stdin(bytes, size); }
+        if float {
+            let from = room.raw_float.len;
+            let numbers, ok = from_bytes<f64[>..]>(bytes);
+            if ok { room.raw_float.append(numbers); } else { refuse(room, "the block", "readable"); }
+            room.raw.push(Block { float: true, from: from, to: room.raw_float.len });
+        } else {
+            let from = room.raw_int.len;
+            let numbers, ok = from_bytes<i64[>..]>(bytes);
+            if ok { room.raw_int.append(numbers); } else { refuse(room, "the block", "readable"); }
+            room.raw.push(Block { float: false, from: from, to: room.raw_int.len });
+        }
+    };
 }
 
 fn refuse(room: Room&, field: const u8[:], what: const u8[:]) {

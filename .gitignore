@@ -113,6 +113,7 @@
 !/contract/Cargo.toml
 !/contract/src/lib.rs
 !/docs/GUIDE.md
+!/docs/PRODUCTION.md
 !/examples/watch/.gitignore
 !/examples/watch/Cargo.lock
 !/examples/watch/Cargo.toml
@@ -122,6 +123,8 @@
 !/examples/watch/crunch/crunch.goose
 !/examples/watch/crunch/serve.goose
 !/examples/watch/crunch/tests.goose
+!/examples/watch/endurance-2026-12-31.csv
+!/examples/watch/endurance.py
 !/examples/watch/rules/contract.blood
 !/examples/watch/rules/package.blood
 !/examples/watch/rules/rules.blood
@@ -129,7 +132,9 @@
 !/examples/watch/rules/serve.blood
 !/examples/watch/src/contract.rs
 !/examples/watch/src/main.rs
+!/examples/watch/test_endurance.py
 !/examples/watch/tests/killed.rs
+!/examples/watch/tests/load.rs
 !/runtime/Cargo.toml
 !/runtime/src/chain.rs
 !/runtime/src/ledger.rs

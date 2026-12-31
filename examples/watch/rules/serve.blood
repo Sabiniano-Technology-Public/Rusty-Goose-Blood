@@ -22,7 +22,7 @@ priv fn refuse(id: i64, why: str) -> str { std.json.encode(Refusal { id: id, why
 pub fn answer(line: str) -> str {
     let head = std.json.decode<Head>(line) catch { bad => return refuse(0, bad.format()) }
     match head.call {
-        "contract" => std.json.encode(Fingerprint { id: head.id, ok: "739411ca3fa79347" }),
+        "contract" => std.json.encode(Fingerprint { id: head.id, ok: "029b7217c2029681" }),
         "judge" => {
             let request = std.json.decode<JudgeRequest>(line) catch { bad => return refuse(head.id, bad.format()) }
             std.json.encode(JudgeReply { id: head.id, ok: watch_rules.judge(request.ask) })
