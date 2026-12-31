@@ -7,4 +7,6 @@ Apps are built with these compilers, which are not part of this repository:
   Blood    https://github.com/anomalyco/blood
   Goose    https://github.com/aardappel/goose    (Apache License 2.0, its runtime becomes part of Goose programs)
 
-The sandbox uses the landlock library (MIT or Apache License 2.0).
+rgb-dora uses Dora (Apache License 2.0) https://github.com/dora-rs/dora
+
+The sandbox uses the libraries landlock (MIT or Apache License 2.0) and seccompiler (Apache License 2.0 or BSD 3-Clause).
