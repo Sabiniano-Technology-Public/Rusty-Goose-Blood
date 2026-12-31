@@ -1,0 +1,9 @@
+/// The rules of the dataflow. They only see what they are given, and only answer.
+namespace dataflow_rules
+
+pub fn watch(ask: WatchAsk) -> Notice {
+    let was = if ask.state is .Some(memory) { memory.high } else { false }
+    let high = ask.average > ask.limit
+    let notice: Option<str> = if high == was { .None } else if high { .Some("too high") } else { .Some("fine again") }
+    Notice { notice: notice, state: Memory { high: high } }
+}
