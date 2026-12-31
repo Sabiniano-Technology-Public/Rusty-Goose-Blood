@@ -12,6 +12,8 @@
 /contract/*
 !/docs/
 /docs/*
+!/dora/
+/dora/*
 !/examples/
 /examples/*
 !/runtime/
@@ -148,6 +150,7 @@
 !/docs/performance/report.svg
 !/docs/performance/results.json
 !/docs/performance/selection-050.json
+!/dora/Cargo.lock
 !/examples/agent/.gitignore
 !/examples/agent/Cargo.lock
 !/examples/agent/Cargo.toml
